@@ -321,14 +321,15 @@ var _a, _b, _c, _d;
       prev = performance.now();
       raf = requestAnimationFrame(loop2);
     }
-  }, setAuto2 = function(v) {
+  }, setAuto2 = function(v, later = 0) {
     auto = v;
     clearTimeout(timer);
     $("bAuto").setAttribute("aria-pressed", v);
     $("bAuto").textContent = v ? "Pausar" : "Automático";
     if (v) {
       awake();
-      if (!busy) drawBall();
+      if (later) timer = setTimeout(drawBall, later);
+      else if (!busy) drawBall();
     }
   }, paint2 = function(anim) {
     const g = S.game, n = g.seq.at(-1), s = new Set(g.seq), b = $("ball"), t = b.firstElementChild;
@@ -630,13 +631,20 @@ var _a, _b, _c, _d;
     if (S.game.id !== g.id || S.game.seq.length !== g.seq.length) {
       fill2();
       paint2();
-      if (auto) drawBall();
+      if (auto) {
+        clearTimeout(timer);
+        timer = setTimeout(drawBall, 900);
+      }
       return;
     }
     saveGame2({ seq: [...g.seq, n] });
     paint2(true);
     say2(n);
-    if (S.game.seq.length >= g.mode) setAuto2(false);
+    if (S.game.seq.length >= g.mode) {
+      setAuto2(false);
+      $("bAuto").textContent = "No quedan bolas";
+      $("bNew").focus();
+    }
     if (auto) timer = setTimeout(drawBall, Math.max(1500, Math.max(5, S.opt.sec) * 1e3 - 1650, S.opt.voz ? talkMs(n) + 700 : 0));
   }
   $("bNew").onclick = () => {
@@ -649,6 +657,7 @@ var _a, _b, _c, _d;
     kick2();
     $("bAuto").focus();
     talk2("Empieza la partida. ¡Mucha suerte!", ["nueva"]);
+    setAuto2(true, S.opt.voz ? 2500 : 600);
   };
   $("bAuto").onclick = () => setAuto2(!auto);
   $("bSet").onclick = () => {
