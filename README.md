@@ -2,7 +2,7 @@
 
 Bombo de bingo digital para jugar con cartones de papel en la mesa. Funciona en móvil, tableta, plegable y televisión.
 
-- Partidas de 90 o 75 bolas, en automático, con pausa.
+- Partidas de 90 bolas, en automático, con pausa.
 - Canta los números con tres voces grabadas, incluidas en la página.
 - Guarda la partida a medias en el propio aparato.
 
