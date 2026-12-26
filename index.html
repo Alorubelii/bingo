@@ -321,15 +321,14 @@ var _a, _b, _c, _d;
       prev = performance.now();
       raf = requestAnimationFrame(loop2);
     }
-  }, setAuto2 = function(v, later = 0) {
+  }, setAuto2 = function(v) {
     auto = v;
     clearTimeout(timer);
     $("bAuto").setAttribute("aria-pressed", v);
     $("bAuto").textContent = v ? "Pausar" : "Automático";
     if (v) {
       awake();
-      if (later) timer = setTimeout(drawBall, later);
-      else if (!busy) drawBall();
+      if (!busy) drawBall();
     }
   }, paint2 = function(anim) {
     const g = S.game, n = g.seq.at(-1), s = new Set(g.seq), b = $("ball"), t = b.firstElementChild;
@@ -659,7 +658,6 @@ var _a, _b, _c, _d;
     kick2();
     $("bAuto").focus();
     talk2("Empieza la partida. ¡Mucha suerte!", ["nueva"]);
-    setAuto2(true, S.opt.voz ? 2500 : 600);
   };
   $("bAuto").onclick = () => setAuto2(!auto);
   $("bSet").onclick = () => {
