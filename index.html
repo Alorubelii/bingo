@@ -88,6 +88,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--bg)}input[type=ra
 <label class="sw"><input type="checkbox" id="cVoz">Cantar los números en voz alta</label>
 <div class="seg" id="sVoz"><button class="opt" data-z="a">Voz 1</button><button class="opt" data-z="b">Voz 2</button><button class="opt" data-z="c">Voz 3</button></div>
 <label class="sw"><input type="checkbox" id="cDig">Repetir cifra a cifra (45: cuatro, cinco)</label>
+<label class="sw"><input type="checkbox" id="cTv">Modo tele: si la voz se entrecorta, el bombo se para mientras canta</label>
 <button id="bTest" type="button">Probar el sonido</button><p class="note">Si no se oye, dale al play de aquí abajo:</p><audio id="aVoz" controls playsinline style="width:100%"></audio><p class="note" id="vNote" role="status"></p><p class="note">Con teclado o mando: espacio activa o pausa el automático y las flechas mueven la selección.</p>
 <div class="row"><button id="bUndo">Devolver la última bola</button><button class="go" data-x>Listo</button></div></dialog>
 
@@ -118,10 +119,21 @@ var _a, _b, _c, _d;
     });
     if (tag.paused) {
       tag.src = mute;
+      ready = "";
       tag.play().catch((e) => {
         if ((e == null ? void 0 : e.name) !== "AbortError") open = false;
       });
     }
+  }, prep2 = function(ks) {
+    const id = S.opt.vz + ks;
+    if (ready === id && !tag.error) {
+      if (tag.currentTime) tag.currentTime = 0;
+      return;
+    }
+    tag.pause();
+    tag.src = mp3(ks);
+    tag.load();
+    ready = id;
   }, talk2 = function(t, ks) {
     if (!S.opt.voz) return;
     text = t;
@@ -144,9 +156,11 @@ var _a, _b, _c, _d;
     talk2(word(n) + "." + (S.opt.dig && n > 9 ? " " + U[Math.floor(n / 10)] + ", " + U[n % 10] + "." : ""), S.opt.dig && n > 9 ? [n, "d" + n] : [n]);
   }, wake2 = function() {
     unlock2();
+    if (!TV()) ctx2();
+  }, ctx2 = function() {
     try {
       if (navigator.audioSession) navigator.audioSession.type = "playback";
-      AC != null ? AC : AC = new (window.AudioContext || window.webkitAudioContext)();
+      AC != null ? AC : AC = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "playback" });
       if (AC.state !== "running") AC.resume().catch(() => {
       });
     } catch (e) {
@@ -321,6 +335,13 @@ var _a, _b, _c, _d;
       prev = performance.now();
       raf = requestAnimationFrame(loop2);
     }
+  }, still2 = function() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    until = 0;
+    vel = 0;
+    for (let i = 0; i < 45; i++) step2(0.02, false);
+    draw2();
   }, setAuto2 = function(v) {
     auto = v;
     clearTimeout(timer);
@@ -360,9 +381,10 @@ var _a, _b, _c, _d;
     $("oSec").textContent = o.sec;
     $("cVoz").checked = o.voz;
     $("cDig").checked = o.dig;
+    $("cTv").checked = TV();
     document.querySelectorAll("#sVoz button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.z === o.vz));
   };
-  var put = put2, saveGame = saveGame2, note = note2, unlock = unlock2, talk = talk2, spare = spare2, say = say2, wake = wake2, fill = fill2, step = step2, dot = dot2, draw = draw2, loop = loop2, kick = kick2, setAuto = setAuto2, paint = paint2, opts = opts2;
+  var put = put2, saveGame = saveGame2, note = note2, unlock = unlock2, prep = prep2, talk = talk2, spare = spare2, say = say2, wake = wake2, ctx = ctx2, fill = fill2, step = step2, dot = dot2, draw = draw2, loop = loop2, kick = kick2, still = still2, setAuto = setAuto2, paint = paint2, opts = opts2;
   const $ = (i) => document.getElementById(i), KEY = "bingo-casa-v1";
   const COL = ["#1f6fd6", "#0f8055", "#d9480f", "#7a3fc0", "#0b7f94", "#c9246c", "#85540f", "#3b4a5c", "#2b2627"];
   const col = (n) => COL[Math.floor((n - 1) / 10)], esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
@@ -495,6 +517,11 @@ var _a, _b, _c, _d;
   };
   let playing = [], turn = 0, way = "";
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  const TVGUESS = /Android|Linux arm|Linux aarch64/.test(navigator.userAgent) && !navigator.maxTouchPoints || /\bTV\b|SmartTV|AFT[A-Z]|MiTV|MIBOX|BRAVIA|Tizen|Web0S/i.test(navigator.userAgent);
+  const TV = () => {
+    var _a2;
+    return (_a2 = S.opt.tv) != null ? _a2 : TVGUESS;
+  };
   const b64 = (u) => {
     let t = "";
     for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192));
@@ -527,15 +554,17 @@ var _a, _b, _c, _d;
     if (document.hidden) bed.pause();
     else open = false;
   });
+  const said = (n) => S.opt.dig && n > 9 ? [n, "d" + n] : [n];
+  let ready = "";
   async function viaTag(ks) {
-    tag.pause();
-    tag.src = mp3(ks);
+    prep2(ks);
     await Promise.race([tag.play(), wait(1500).then(() => {
       throw 0;
     })]);
     way = "b";
   }
   async function viaCtx(ks, me) {
+    if (!AC) ctx2();
     if (!AC) throw 0;
     if (AC.state !== "running") await Promise.race([AC.resume(), wait(400)]);
     if (AC.state !== "running") throw 0;
@@ -561,7 +590,7 @@ var _a, _b, _c, _d;
       }
     });
     playing = [];
-    for (const f of IOS ? [viaTag, viaCtx] : [viaCtx, viaTag]) {
+    for (const f of IOS || TV() ? [viaTag, viaCtx] : [viaCtx, viaTag]) {
       try {
         await f(ks, me);
         return;
@@ -573,7 +602,7 @@ var _a, _b, _c, _d;
     spare2();
   }
   let text = "";
-  const talkMs = (n) => (S.opt.dig && n > 9 ? [n, "d" + n] : [n]).reduce((t, k) => t + CLIPS[S.opt.vz][k][1] / 8 + 90, 0);
+  const talkMs = (n) => said(n).reduce((t, k) => t + CLIPS[S.opt.vz][k][1] / 8 + 90, 0);
   let lock = null;
   async function awake() {
     try {
@@ -611,7 +640,7 @@ var _a, _b, _c, _d;
   roF.observe($("hold"));
   roF.observe($("board"));
   const roC = new ResizeObserver(() => {
-    const p = devicePixelRatio || 1;
+    const p = TV() ? 1 : devicePixelRatio || 1;
     cv.width = cv.clientWidth * p;
     cv.height = cv.clientHeight * p;
     draw2();
@@ -627,7 +656,9 @@ var _a, _b, _c, _d;
     const s = new Set(g.seq), left = [];
     for (let n2 = 1; n2 <= g.mode; n2++) if (!s.has(n2)) left.push(n2);
     const n = left[rnd(left.length)];
+    if (S.opt.voz && TV()) prep2(said(n));
     await spin(n);
+    if (TV()) still2();
     busy = false;
     if (S.game.id !== g.id || S.game.seq.length !== g.seq.length) {
       fill2();
@@ -639,14 +670,17 @@ var _a, _b, _c, _d;
       return;
     }
     saveGame2({ seq: [...g.seq, n] });
-    paint2(true);
-    say2(n);
+    paint2(!TV());
+    if (TV()) setTimeout(() => {
+      if (S.game.seq.at(-1) === n) say2(n);
+    }, 300);
+    else say2(n);
     if (S.game.seq.length >= g.mode) {
       setAuto2(false);
       $("bAuto").textContent = "No quedan bolas";
       $("bNew").focus();
     }
-    if (auto) timer = setTimeout(drawBall, Math.max(1500, Math.max(5, S.opt.sec) * 1e3 - 1650, S.opt.voz ? talkMs(n) + 700 : 0));
+    if (auto) timer = setTimeout(drawBall, Math.max(1500, Math.max(5, S.opt.sec) * 1e3 - 1650, S.opt.voz ? talkMs(n) + 1e3 : 0));
   }
   $("bNew").onclick = () => {
     setAuto2(false);
@@ -654,8 +688,11 @@ var _a, _b, _c, _d;
     saveGame2({});
     fill2();
     paint2();
-    if (!calm) until = performance.now() + 700;
-    kick2();
+    if (TV()) still2();
+    else {
+      if (!calm) until = performance.now() + 700;
+      kick2();
+    }
     $("bAuto").focus();
     talk2("Empieza la partida. ¡Mucha suerte!", ["nueva"]);
   };
@@ -664,7 +701,7 @@ var _a, _b, _c, _d;
     setAuto2(false);
     opts2();
     tag.pause();
-    tag.src = mp3([45, "d45"]);
+    prep2([45, "d45"]);
     $("dSet").showModal();
   };
   $("bUndo").onclick = () => {
@@ -693,7 +730,7 @@ var _a, _b, _c, _d;
     note2(way === "a" || way === "b" ? `Está sonando «el cuarenta y cinco» (prueba ${way.toUpperCase()}). Si no lo oyes, sube el volumen multimedia, quita el modo silencio y mira si hay un altavoz Bluetooth conectado.` : "Este navegador no deja sonar la voz grabada (prueba C). Abre el bingo en Chrome o Safari.");
   };
   $("dSet").oninput = () => {
-    S.opt = { ...S.opt, sec: +$("rSec").value, voz: $("cVoz").checked, dig: $("cDig").checked };
+    S.opt = { ...S.opt, sec: +$("rSec").value, voz: $("cVoz").checked, dig: $("cDig").checked, tv: $("cTv").checked === TVGUESS ? void 0 : $("cTv").checked };
     keep();
     opts2();
   };
